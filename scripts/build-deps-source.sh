@@ -231,14 +231,17 @@ build_libtool()
 
 build_guile()
 {
-	local src=$1 prefix=$2
+	local src=$1 prefix=$2 sdk
+	sdk=$(xcrun --show-sdk-path)
 	(
 		cd "${src}"
 		"${BUILD_ENV_CC[@]}" \
 			PKG_CONFIG_PATH="${DEPS_PREFIX}/pkgconf/lib/pkgconfig:${DEPS_PREFIX}/gc/lib/pkgconfig" \
 			BDW_GC_CFLAGS="-I${DEPS_PREFIX}/gc/include" \
 			BDW_GC_LIBS="-L${DEPS_PREFIX}/gc/lib -lgc" \
-			CPPFLAGS="-I$(xcrun --show-sdk-path)/usr/include/ffi" \
+			LIBFFI_CFLAGS="-I${sdk}/usr/include/ffi" \
+			LIBFFI_LIBS="-lffi" \
+			CPPFLAGS="-I${sdk}/usr/include/ffi" \
 			LDFLAGS="-L${DEPS_PREFIX}/gc/lib -L${DEPS_PREFIX}/libtool/lib -framework CoreFoundation" \
 			./configure --prefix="${prefix}" --disable-shared --enable-static \
 			--with-libunistring-prefix="${DEPS_PREFIX}/libunistring" \
