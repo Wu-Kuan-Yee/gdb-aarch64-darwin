@@ -7,7 +7,9 @@ and their data directories are shipped inside the installation prefix, so
 the debugger needs nothing outside `/usr/lib` and `/System` at run time.
 
 `./build.sh --embedded` drives the whole pipeline.  This document explains
-what it does and what to expect.
+what it does and what to expect.  Like the normal build it tracks the
+current upstream master by default; add `--pinned` to build the verified
+revision for a reproducible result.
 
 ## Without Homebrew
 
@@ -76,8 +78,11 @@ PKG_CONFIG_LIBDIR=/tmp/guile-static/lib/pkgconfig:/tmp/zstd-static/lib/pkgconfig
 PKG_CONFIG_PATH=/tmp/guile-static/lib/pkgconfig:/tmp/zstd-static/lib/pkgconfig \
 CPPFLAGS="-DGDB_EMBEDDED_ROOT=\"$PREFIX\" -I/tmp/xz-static/include -I/tmp/zstd-static/include" \
 LDFLAGS="-Wl,-export_dynamic -L/tmp/xz-static/lib -L/tmp/zstd-static/lib" \
-./build.sh --latest --prefix "$PREFIX" --no-verify
+./build.sh --prefix "$PREFIX" --no-verify
 ```
+
+Add `--pinned` to that invocation when the verified upstream revision is
+wanted instead of master.
 
 `GDB_EMBEDDED_ROOT` is what removes the launcher: patch 0012 makes the
 Python initialisation set `config.home` to it and makes Guile load both

@@ -2,8 +2,9 @@
 #
 # Build, install and check GDB with the AArch64 Darwin backend.
 #
-# This is the one command a new checkout needs.  It fetches the pinned
-# upstream revision, applies the patch series, configures an out-of-tree
+# This is the one command a new checkout needs.  It fetches upstream
+# binutils-gdb (current origin/master by default; --pinned selects the
+# verified revision), applies the patch series, configures an out-of-tree
 # build, installs into ./dist, signs the result and runs the smoke test.
 
 set -eu -o pipefail
@@ -46,7 +47,8 @@ RECONFIGURE=0
 CLEAN=0
 DISTCLEAN=0
 OFFLINE=0
-LATEST=0
+LATEST=1
+LATEST_EXPLICIT=0
 VERIFY_TIMEOUT=180
 STARTED_AT=$(date +%s)
 
@@ -86,10 +88,12 @@ Options:
   --clean            Remove the build directory before configuring
   --distclean        Also remove the cached source and installed tree
   --reconfigure      Re-run configure even if config.status looks current
-  --latest           Build the current upstream master instead of the pinned
-                     revision.  The patch series is applied with a three-way
-                     merge, so ordinary upstream drift is absorbed; a real
-                     conflict aborts the build with the conflicting files
+  --pinned           Build the verified upstream revision (UPSTREAM_REV)
+                     instead of tracking master; reproducible, but stale
+  --latest           Track the current upstream master (the default).  The
+                     patch series is applied with a three-way merge, so
+                     ordinary upstream drift is absorbed; a real conflict
+                     aborts the build with the conflicting files
   --offline          Never touch the network
   --no-sign          Skip signing; the result cannot debug anything
   --no-verify        Skip the smoke test
@@ -100,7 +104,8 @@ Options:
 
 Environment:
   GAD_PREFIX, GAD_BUILD_DIR, GAD_CACHE_DIR, GAD_SOURCE_DIR, GAD_JOBS,
-  CODESIGN_IDENTITY, GAD_GMP_PREFIX, GAD_MPFR_PREFIX, CC, CXX, NO_COLOR
+  CODESIGN_IDENTITY, GAD_GMP_PREFIX, GAD_MPFR_PREFIX, CC, CXX, NO_COLOR,
+  GAD_UPSTREAM_REV (verified revision; implies --pinned)
 
 Examples:
   ./build.sh
@@ -159,6 +164,12 @@ while [ "$#" -gt 0 ]; do
 			;;
 		--latest)
 			LATEST=1
+			LATEST_EXPLICIT=1
+			shift
+			;;
+		--pinned)
+			LATEST=0
+			LATEST_EXPLICIT=0
 			shift
 			;;
 		--no-sign)
@@ -202,8 +213,23 @@ done
 
 [ "$#" -eq 0 ] || die "unexpected argument: $1"
 
-if [ "${LATEST}" -eq 1 ] && [ -n "${SOURCE_OPT}" ]; then
-	die "--latest and --source cannot be combined"
+if [ -n "${SOURCE_OPT}" ]; then
+	if [ "${LATEST_EXPLICIT}" -eq 1 ]; then
+		die "--latest and --source cannot be combined"
+	fi
+	LATEST=0
+fi
+
+if [ "${UPSTREAM_REV_SET}" -eq 1 ] && [ "${LATEST_EXPLICIT}" -eq 0 ]; then
+	LATEST=0
+fi
+
+if [ "${OFFLINE}" -eq 1 ] && [ "${LATEST}" -eq 1 ]; then
+	if [ "${LATEST_EXPLICIT}" -eq 1 ]; then
+		die "--latest needs network access"
+	fi
+	info "offline: using verified revision ${UPSTREAM_REV} instead of master"
+	LATEST=0
 fi
 
 if [ "${DO_SIGN}" -eq 0 ] && [ "${DO_VERIFY}" -eq 1 ]; then
@@ -407,6 +433,8 @@ if [ "${OFFLINE}" -eq 1 ]; then
 fi
 if [ "${LATEST}" -eq 1 ]; then
 	BOOTSTRAP_ARGS[${#BOOTSTRAP_ARGS[@]}]=--latest
+elif [ -z "${SOURCE_OPT}" ]; then
+	BOOTSTRAP_ARGS[${#BOOTSTRAP_ARGS[@]}]=--pinned
 fi
 if [ "${#BOOTSTRAP_ARGS[@]}" -gt 0 ]; then
 	SOURCE_DIR=$("${SCRIPT_DIR}/scripts/bootstrap.sh" "${BOOTSTRAP_ARGS[@]}")
@@ -419,6 +447,9 @@ ok "source: ${SOURCE_DIR}"
 if [ "${LATEST}" -eq 1 ]; then
 	UPSTREAM_HEAD=$(git -C "${SOURCE_DIR}" rev-parse HEAD)
 	info "upstream: ${UPSTREAM_HEAD} (master at build time)"
+elif [ -z "${SOURCE_OPT}" ]; then
+	UPSTREAM_HEAD=$(git -C "${SOURCE_DIR}" rev-parse HEAD)
+	info "upstream: ${UPSTREAM_HEAD} (verified revision)"
 fi
 
 CONFIGURE_ARGS=(

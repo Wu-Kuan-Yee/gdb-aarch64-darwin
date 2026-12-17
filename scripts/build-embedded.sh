@@ -17,7 +17,8 @@ SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 PROG=$(basename -- "$0")
 PREFIX=${GAD_PREFIX}
 JOBS=${GAD_JOBS:-}
-LATEST=0
+LATEST=1
+LATEST_EXPLICIT=0
 CLEAN=0
 DRY_RUN=0
 FROM_SOURCE=0
@@ -37,7 +38,8 @@ and links only against macOS system libraries.
 Options:
   --prefix DIR    Installation prefix (default: ${PREFIX})
   --jobs N        Parallel build jobs
-  --latest        Build the current upstream master instead of the pin
+  --pinned        Build the verified upstream revision instead of master
+  --latest        Track the current upstream master (the default)
   --clean         Remove the build directory before configuring
   --from-source   Build every dependency from source instead of using
                   Homebrew archives; only the Xcode command line tools are
@@ -54,7 +56,8 @@ while [ "$#" -gt 0 ]; do
 	case "$1" in
 		--prefix) need_value "$1" "$#"; PREFIX=$2; shift 2 ;;
 		--jobs) need_value "$1" "$#"; JOBS=$2; shift 2 ;;
-		--latest) LATEST=1; shift ;;
+		--latest) LATEST=1; LATEST_EXPLICIT=1; shift ;;
+		--pinned) LATEST=0; LATEST_EXPLICIT=0; shift ;;
 		--clean) CLEAN=1; shift ;;
 		--from-source) FROM_SOURCE=1; shift ;;
 		--dry-run) DRY_RUN=1; GAD_DRY_RUN=1; shift ;;
@@ -72,6 +75,10 @@ require_cmd make
 
 [ -z "${JOBS}" ] && JOBS=$(default_jobs)
 case "${JOBS}" in ''|*[!0-9]*) die "--jobs expects a positive integer" ;; esac
+
+if [ "${UPSTREAM_REV_SET}" -eq 1 ] && [ "${LATEST_EXPLICIT}" -eq 0 ]; then
+	LATEST=0
+fi
 
 PREFIX=$(abspath "${PREFIX}") || die "cannot resolve ${PREFIX}"
 WORK="${GAD_CACHE_DIR}/embedded"
@@ -317,7 +324,11 @@ EOF
 
 step "building GDB with static Python and Guile"
 BUILD_ARGS=(--prefix "${PREFIX}" --jobs "${JOBS}" --no-verify)
-[ "${LATEST}" -eq 1 ] && BUILD_ARGS[${#BUILD_ARGS[@]}]=--latest
+if [ "${LATEST}" -eq 1 ]; then
+	BUILD_ARGS[${#BUILD_ARGS[@]}]=--latest
+else
+	BUILD_ARGS[${#BUILD_ARGS[@]}]=--pinned
+fi
 [ "${CLEAN}" -eq 1 ] && BUILD_ARGS[${#BUILD_ARGS[@]}]=--clean
 
 env \

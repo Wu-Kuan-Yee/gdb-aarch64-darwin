@@ -34,14 +34,16 @@ the full GDB output:
 | `bison: command not found` | Toolchain not installed | `xcode-select --install` |
 | `makeinfo: command not found` during the build | Documented manuals need texinfo | Handled automatically: the build passes `MAKEINFO=true`.  Install `texinfo` if the manuals are wanted |
 | `configure: error: C compiler cannot create executables` | SDK or compiler mismatch | Check `xcrun --sdk macosx --show-sdk-path`; see `build/configure.log` |
-| `patch does not apply` | The cached source is not at the pinned revision | `./build.sh --clean` (keeps the source) or delete `.cache/binutils-gdb` |
-| `revision ... is not in the cache` | Shallow or partial cache | `./scripts/bootstrap.sh --refresh`, or remove `.cache/binutils-gdb` |
+| `patch does not apply` | The cached source is not at the expected revision | Use `./build.sh --pinned` for the verified revision, or rebase the series for current master |
+| `revision ... is not in the cache` | Shallow or partial cache | Run `./build.sh --latest` (the default) to fetch, or remove `.cache/binutils-gdb` |
+| `cannot fetch upstream master` | Network unavailable while tracking master | `./build.sh --pinned` or `./build.sh --offline` (verified revision) |
+| `tracking upstream master needs network access` | `--latest` combined with `--offline` | Drop `--latest`; `--offline` falls back to the verified revision |
 | `git clone` is extremely slow | Upstream repository is large | Let it finish once, or use `--source` with an existing checkout |
 | `No space left on device` | Source, build and install trees need about 6 GiB | Free space or move `.cache`, `build` and the prefix to another volume |
 | Build killed with no message | Out of memory with too many jobs | `./build.sh --jobs 4` |
 | `error: unknown argument` | Typo in an option | `./build.sh --help` |
-| `--latest` stops with `three-way merge failed` | Upstream changed the exact code a patch touches | Rebase the series (patches/README.md), or build the pinned revision
-| `--latest and --source cannot be combined` | An external checkout has no upstream | Drop one of the two options |
+| Default/latest build stops with `three-way merge failed` | Upstream changed the exact code a patch touches | Rebase the series (patches/README.md), or build with `--pinned` |
+| `--latest and --source cannot be combined` | An external checkout has no upstream | Drop `--latest` (or `--source`) |
 | `Python scripting is not supported` | The interpreter on `PATH` has no development headers | `brew install python`, then `./build.sh --reconfigure` |
 | `no usable python found at /usr/bin/python3` | The command line tools ship a stub Python | Point `GAD_PYTHON` at a real interpreter, or use `--no-python` |
 

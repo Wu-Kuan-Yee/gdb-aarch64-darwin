@@ -13,8 +13,10 @@ Don't know how to run.  Try "help target".
 ```
 
 Homebrew's `gdb` has the same problem.  This project carries the missing
-backend as a small patch series on top of a pinned upstream revision, plus
-the build and signing harness needed to make the result usable.
+backend as a small patch series on top of upstream binutils-gdb, plus the
+build and signing harness needed to make the result usable.  Builds track
+the current upstream master by default; pass `--pinned` to build the
+verified revision instead.
 
 ## What works
 
@@ -138,9 +140,9 @@ signed with `get-task-allow`:
 ## How the build works
 
 ```text
-patches/             the AArch64 Darwin backend, eleven ordered diffs
-scripts/bootstrap.sh clone upstream once, check out the pinned revision,
-                     apply the patch series
+patches/             the AArch64 Darwin backend and extensions, ordered diffs
+scripts/bootstrap.sh clone upstream once, check out origin/master (or the
+                     verified revision with --pinned), apply the patch series
 build.sh             bootstrap, configure, make, install, sign, verify
 scripts/sign.sh      apply the debugger entitlement with a real identity
 scripts/verify.sh    debug tests/probe.c and check the result
@@ -178,26 +180,25 @@ make verify                  # same as ./scripts/verify.sh
 
 ## Keeping the port current
 
-The series targets the revision in `scripts/lib/common.sh`
-(`UPSTREAM_REV`).  To move it forward, rebase the patches onto the new
-upstream revision and rebuild; `patches/README.md` describes the procedure.
+By default every build fetches `origin/master`, applies the series with a
+three-way merge and builds the result.  Ordinary drift, such as code moving
+or a neighbouring comment being renamed, is absorbed automatically.  If
+upstream changes the exact lines a patch modifies, the build stops, lists
+the conflicting files and resets the cached tree, so a half-patched tree is
+never compiled.
 
-To build whatever upstream master contains right now, without changing the
-pin:
+For a reproducible build (or when offline), use the revision in
+`scripts/lib/common.sh` (`UPSTREAM_REV`):
 
 ```sh
-./build.sh --latest
+./build.sh --pinned
 ```
 
-This fetches `origin/master`, applies the series with a three-way merge and
-builds the result.  Ordinary drift, such as code moving or a neighbouring
-comment being renamed, is absorbed automatically.  If upstream changes the
-exact lines a patch modifies, the build stops, lists the conflicting files
-and resets the cached tree, so a half-patched tree is never compiled.
-
-`--latest` trades reproducibility for currency: the pinned revision and the
-patch files are left alone.  When a `--latest` build looks good, move the
-pin deliberately as described in `patches/README.md`.
+`--pinned` trades currency for reproducibility: the patch files are left
+alone.  When a latest build looks good, move the verified revision
+deliberately as described in `patches/README.md`.  An explicit
+`GAD_UPSTREAM_REV=<sha>` also implies `--pinned`, and `--offline` falls back
+to the verified revision when `--pinned`/`--latest` was not given.
 
 ## Limitations
 
@@ -227,7 +228,7 @@ pin deliberately as described in `patches/README.md`.
 - Attaching to hardened processes owned by other users is refused by macOS
   regardless of entitlements.
 - The port is a patch series, not an upstream submission; behaviour may
-  change when the pinned revision is updated.
+  change when upstream master or the verified revision changes.
 
 ## Licence
 

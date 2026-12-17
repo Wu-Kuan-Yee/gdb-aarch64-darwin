@@ -292,7 +292,8 @@ check_sources()
 	else
 		fail_check "patches/series is missing from ${GAD_ROOT}"
 	fi
-	note "pinned upstream revision: ${UPSTREAM_REV}"
+	note "default upstream: origin/master (current master at build time)"
+	note "verified upstream revision (--pinned): ${UPSTREAM_REV}"
 }
 
 printf '%s\n' "${C_BOLD}gdb-aarch64-darwin doctor${C_RESET}"

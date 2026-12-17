@@ -15,10 +15,15 @@ GAD_LIB_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 GAD_ROOT=$(cd -- "${GAD_LIB_DIR}/../.." && pwd -P)
 readonly GAD_ROOT
 
-# Upstream GDB revision this patch series was written against.  Keep the full
-# object name: abbreviated names are resolved differently by different git
-# versions once the upstream history grows.
+# Upstream GDB revision the patch series was last verified against.  Builds
+# track origin/master by default; pass --pinned (or --offline) to build this
+# revision instead.  Keep the full object name: abbreviated names are resolved
+# differently by different git versions once the upstream history grows.
 UPSTREAM_URL=${GAD_UPSTREAM_URL:-https://sourceware.org/git/binutils-gdb.git}
+UPSTREAM_REV_SET=0
+if [ -n "${GAD_UPSTREAM_REV:-}" ]; then
+	UPSTREAM_REV_SET=1
+fi
 UPSTREAM_REV=${GAD_UPSTREAM_REV:-0936740e29aab201a1e0443180c52dbe0b2e0816}
 
 # Where things go.  Every path can be overridden from the environment, and the

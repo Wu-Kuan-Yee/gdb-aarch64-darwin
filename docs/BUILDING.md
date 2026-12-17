@@ -42,9 +42,10 @@ The first build downloads the upstream repository (about 600 MB).  Expect
 1. **Environment checks.**  Architecture, toolchain, SDK, GMP/MPFR and the
    signing identity are validated before anything expensive happens.
 2. **Source preparation.**  `scripts/bootstrap.sh` clones the upstream
-   repository into `.cache/binutils-gdb`, checks out the pinned revision,
-   and applies `patches/series`.  A stamp file records the revision and a
-   digest of the series so a prepared tree is recognised on the next run.
+   repository into `.cache/binutils-gdb`, fetches and checks out the current
+   `origin/master` (or the verified revision with `--pinned`), and applies
+   `patches/series`.  A stamp file records the revision and a digest of the
+   series so a prepared tree is recognised on the next run.
 3. **Configure.**  An out-of-tree build is configured in `build/`.  The
    existing `config.status` is reused when it matches the prefix and source
    directory.
@@ -68,7 +69,8 @@ The first build downloads the upstream repository (about 600 MB).  Expect
 | `--identity NAME` | Codesigning identity to use |
 | `--no-python` | Configure without Python scripting support |
 | `--portable` | Static GMP/MPFR, no Python: only macOS system libraries |
-| `--latest` | Build upstream master instead of the pinned revision |
+| `--pinned` | Build the verified upstream revision (`UPSTREAM_REV`) instead of master |
+| `--latest` | Track upstream master (the default) |
 | `--embedded` | Static Python/Guile with bundled runtime data (real `bin/gdb`) |
 | `--embedded --from-source` | Same, with every dependency built from source (no Homebrew) |
 | `--build-dir DIR` | Build directory, default `./build` |
@@ -220,8 +222,10 @@ such a GDB cannot start an inferior.
 
 ## Building the current upstream master
 
+This is the default:
+
 ```sh
-./build.sh --latest
+./build.sh
 ```
 
 The cached clone is fetched, `origin/master` becomes the revision, and the
@@ -231,18 +235,31 @@ around are merged rather than rejected.  A hunk that conflicts with a real
 upstream change is not forced in: the build prints the conflicting paths,
 resets the cached tree and exits non-zero.
 
-This mode is deliberately not the default.  It builds whatever master
-happens to be at that moment, so two runs on different days can produce
-different debuggers.  The pinned revision, the patch files and the
-documentation are not modified.  Promote a successful latest build by
-rebasing the series and updating `UPSTREAM_REV`, as described in
-`patches/README.md`.
+This mode builds whatever master happens to be at that moment, so two runs
+on different days can produce different debuggers.  The patch files and the
+documentation are not modified by a build.
 
-`--latest` cannot be combined with `--source`; an external checkout has no
-upstream to follow.
+## Building the verified revision
 
-## Updating the pinned revision
+For a reproducible build, or when upstream has drifted, build the revision
+the series was last verified against:
 
-`UPSTREAM_REV` in `scripts/lib/common.sh` selects the upstream commit.
-`patches/README.md` explains how to rebase the series onto a newer revision
-and regenerate the patches.
+```sh
+./build.sh --pinned
+```
+
+`--pinned` checks out `UPSTREAM_REV` from `scripts/lib/common.sh` and
+applies the series without the three-way fallback.  The same happens when
+`GAD_UPSTREAM_REV=<sha>` is set, or when `--offline` is used without an
+explicit `--latest`.  `--latest` cannot be combined with `--source`; an
+external checkout has no upstream to follow.
+
+When a latest build looks good, promote it by rebasing the series and
+updating `UPSTREAM_REV`, as described in `patches/README.md`.
+
+## Updating the verified revision
+
+`UPSTREAM_REV` in `scripts/lib/common.sh` is the revision used by
+`--pinned`, by `GAD_UPSTREAM_REV=<sha>`, and as the fallback for
+`--offline`.  `patches/README.md` explains how to rebase the series onto a
+newer revision and regenerate the patches.
