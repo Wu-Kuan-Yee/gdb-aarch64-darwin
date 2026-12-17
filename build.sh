@@ -34,6 +34,14 @@ if [ "${_embedded}" -eq 1 ]; then
 	fi
 fi
 
+# Direct builds should not inherit compiler flags or include paths either.
+# An embedded build hands its own flags to this script explicitly.
+if [ "${GAD_EMBEDDED_BUILD:-0}" -eq 1 ]; then
+	sanitize_include_env
+else
+	sanitize_build_env
+fi
+
 PREFIX=${GAD_PREFIX}
 BUILD_DIR=${GAD_BUILD_DIR}
 JOBS=${GAD_JOBS}

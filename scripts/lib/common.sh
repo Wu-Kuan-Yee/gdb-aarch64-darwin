@@ -107,6 +107,27 @@ debug()
 	fi
 }
 
+# Header search paths inherited from the user's shell can change how
+# configure and make compile.  In particular, a CPATH with an empty entry
+# (for example a trailing colon) searches the current directory, which made
+# Guile's libguile/poll.h shadow the SDK <poll.h> while compiling fports.c.
+# Builds use their own explicit -I flags, so drop these variables.
+sanitize_include_env()
+{
+	unset CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH OBJC_INCLUDE_PATH
+	unset LIBRARY_PATH
+	unset DYLD_LIBRARY_PATH DYLD_FALLBACK_LIBRARY_PATH DYLD_FRAMEWORK_PATH
+	unset PYTHONPATH
+}
+
+# Also ignore compiler/linker flags from the environment.  Scripts that need
+# flags pass them explicitly to the commands they run.
+sanitize_build_env()
+{
+	sanitize_include_env
+	unset CFLAGS CXXFLAGS CPPFLAGS LDFLAGS
+}
+
 # Remove a directory that this project owns.  Refuses anything that is clearly
 # not a build artefact, so a mistyped --prefix cannot wipe the home directory.
 remove_tree()

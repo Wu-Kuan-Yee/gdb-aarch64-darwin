@@ -12,6 +12,7 @@ set -eu -o pipefail
 SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 # shellcheck source=lib/common.sh
 . "${SCRIPT_DIR}/lib/common.sh"
+sanitize_build_env
 
 PROG=$(basename -- "$0")
 DEPS_PREFIX="${GAD_CACHE_DIR}/embedded/src"
