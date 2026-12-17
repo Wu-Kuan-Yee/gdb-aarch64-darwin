@@ -249,7 +249,10 @@ build_guile()
 			--with-bdw-gc="${DEPS_PREFIX}/gc" \
 			--with-libltdl-prefix="${DEPS_PREFIX}/libtool" \
 			>configure.log 2>&1 || die "guile configure failed"
-		make -j "${JOBS}" >>configure.log 2>&1 || die "guile build failed"
+		if ! make -j "${JOBS}" >>configure.log 2>&1; then
+			warn "guile parallel build failed; retrying serially"
+			make -j 1 >>configure.log 2>&1 || die "guile build failed"
+		fi
 		make install >>configure.log 2>&1 || die "guile install failed"
 	)
 }
